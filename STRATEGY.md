@@ -207,6 +207,8 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Buy weekly 5% OTM put (any filter except RSI<40 + down week) | negative (−$148 to −$2,597 per month) | — | — | — | `buy_puts.py` |
 | Regime switch: sell 20% put after up week, buy 5% put after down week | +$1,572 per month (t 1.7) | −$12k | +$107k | −$26.5k | `buy_puts.py` |
 | Buy monthly put after down week by strike: ATM / 5% / 10% OTM | +$1,027 (t 1.0) / +$717 / +$373 per month; DD ≈ −$40k each. Switch with ATM buy leg: +$1,882 per month, DD −$29.5k | — | — | — | `buy_puts.py 0.0` |
+| **Laddered switch, 4 weekly tranches of 28-day puts: sell 20% after up week (3x) : buy ATM after down week (1x)** | **+$1,870 per month (worst start day +$1,356)** | −$18.8k | — | −$28k avg, −$36.7k worst start (daily MtM) | `combo_ladder.py` |
+| Same idea, single position, averaged over all 28 start days | sell leg alone +$617 per month (−$146 to +$1,106 by start day), DD −$21k avg / −$37k worst; buy-ATM leg alone +$19 per month (−$1,084 to +$1,118) | — | — | — | `combo_ladder.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
@@ -215,6 +217,8 @@ Lessons:
 - The long straddle, unlike the capped fly, is a real hedge for the carry's crash risks (+9% to +23% in −30% months).
 - Martingale sizing never fixes a negative-expectancy trade. With naked short options a single month can lose 20–50% of notional, so doubling after it quickly hits Derive's margin cap (~9–10x for a naked 10% OTM option) or ruins the account.
 - Trend filter for put selling: selling only after ETH rose over the last 7–60 days skipped 11 of 13 crash months (ETH < −15%); selling only after declines lost money. Few crash events, so treat as promising, not proven. It does not help weeklies.
+- **Start-day luck correction:** the monthly tests above use one schedule (last Friday of each month). Re-run over all 28 start days, the filtered put-selling leg drops from +$855 to +$617 per month and its drawdown from −$1.4k to −$21k (avg); the ATM put-buying leg drops from +$1,027 to about +$19 per month, so it has no robust edge on its own and works only as a crash hedge.
+- **Laddering fixes start-day luck:** 4 tranches (a new 28-day put every Friday, 1/4 size each) keep the same average profit but cut the worst-start drawdown about 4x (3:1 weighting: −$159k → −$37k) and the worst month from −$79k to −$19k. Live chart: `docs/eth_put_switch_ladder.html`.
 
 ## 9. Reproduce
 
