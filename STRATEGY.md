@@ -203,6 +203,9 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Weekly 10% OTM put, always, $100k | +$2,021 per month (−$581 to +$2,021 depending on weekly IV/skew assumption) | −$28.8k | +$137k | −$32k settled | `put_variants.py` |
 | Put selling + martingale (double / recover) | raises max DD; 95th pct reshuffled: −$67k (double) / −$276k and $45M notional (recover) | — | — | — | `put_variants.py` |
 | RSI filters for puts (monthly 20% / weekly 10% OTM): sell only when RSI oversold | monthly: +$134 to +$268 per month, DD −$9.4k; weekly: +$82 per month, DD −$27.8k (vs last-candle-up +$825, DD −$1.4k monthly) | — | — | — | `rsi_filter.py` |
+| Buy 5% OTM put: monthly after down week / down month / RSI oversold | +$717 (t 0.8) / +$348 / ≈ −$75 to +$339 per month; DD −$40k / −$66k / −$12k to −$51k | — | — | — | `buy_puts.py` |
+| Buy weekly 5% OTM put (any filter except RSI<40 + down week) | negative (−$148 to −$2,597 per month) | — | — | — | `buy_puts.py` |
+| Regime switch: sell 20% put after up week, buy 5% put after down week | +$1,572 per month (t 1.7) | −$12k | +$107k | −$26.5k | `buy_puts.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
