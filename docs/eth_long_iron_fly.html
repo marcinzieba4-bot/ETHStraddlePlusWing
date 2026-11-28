@@ -1,0 +1,375 @@
+<title>ETH Long Iron Fly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column; trade-today block, then backtest block; each chart is a quiet plate on the page plane. */
+:root {
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #5f6670;
+  --grid: #e7e9ec;
+  --axis: #c2c6cc;
+  --gain: #257de0;
+  --loss: #ec4647;
+  --gain-wash: rgba(37,125,224,0.10);
+  --loss-wash: rgba(236,70,71,0.10);
+  --ring: rgba(11,11,11,0.10);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0b0c0e; --surface: #17191c; --ink: #efefef; --ink-2: #9ca3ab;
+    --grid: #2d3035; --axis: #474b52; --gain: #338ced; --loss: #eb6263;
+    --gain-wash: rgba(51,140,237,0.14); --loss-wash: rgba(235,98,99,0.14);
+    --ring: rgba(255,255,255,0.10); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #0b0c0e; --surface: #17191c; --ink: #efefef; --ink-2: #9ca3ab;
+  --grid: #2d3035; --axis: #474b52; --gain: #338ced; --loss: #eb6263;
+  --gain-wash: rgba(51,140,237,0.14); --loss-wash: rgba(235,98,99,0.14);
+  --ring: rgba(255,255,255,0.10); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--page); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 56px;
+}
+main { max-width: 960px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 8px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+h1 { font-size: clamp(26px, 4vw, 34px); line-height: 1.15; margin: 0; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0; font-weight: 650; text-wrap: balance; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--ink-2); }
+section { display: grid; gap: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; min-width: 0; }
+.tile .label { font-size: 13px; color: var(--ink-2); }
+.tile .value { font-size: 24px; font-weight: 650; line-height: 1.2; }
+.tile .sub { font-size: 12.5px; color: var(--ink-2); }
+.plate { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 18px 18px 10px; display: grid; gap: 6px; min-width: 0; }
+.plate .ctitle { font-weight: 600; font-size: 15px; }
+.plate .csub { font-size: 13px; color: var(--ink-2); }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart svg:focus-visible { outline: 2px solid var(--gain); outline-offset: 4px; border-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.12); min-width: 150px; z-index: 2; line-height: 1.4;
+}
+.tip .tv { font-weight: 650; font-size: 15px; }
+.tip .tl { color: var(--ink-2); }
+.tip .row { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+.axis text, .lbl { fill: var(--ink-2); font-size: 11.5px; font-family: var(--font); }
+.lbl.strong { fill: var(--ink); font-weight: 600; font-size: 12.5px; }
+.notes { font-size: 13.5px; color: var(--ink-2); display: grid; gap: 6px; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+details { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 10px 14px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+summary:focus-visible { outline: 2px solid var(--gain); outline-offset: 3px; }
+.tablewrap { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Derive · ETH monthly options · buy ATM straddle, sell the ±10% wings</div>
+    <h1>ETH Long Iron Fly</h1>
+    <p class="lede">You pay a debit for the straddle minus the wings. You lose the most if ETH ends at the strike, and you earn a small capped amount once ETH moves past a wing. Below: today's trade on Derive, then 68 months of history.</p>
+  </header>
+
+  <section aria-labelledby="today-h">
+    <h2 id="today-h">The trade today: Dec 25 expiry, 1500 / 1650 / 1800</h2>
+    <div class="tiles" id="tiles-today"></div>
+    <div class="plate">
+      <div class="ctitle">P&amp;L at expiry per 1 ETH, US$</div>
+      <div class="csub" id="payoff-sub"></div>
+      <div class="chart" id="payoff"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="hist-h">
+    <h2 id="hist-h">History: one long ±10% fly every month, Apr 2021 to Nov 2026</h2>
+    <div class="tiles" id="tiles-hist"></div>
+    <div class="plate">
+      <div class="ctitle">Monthly P&amp;L, % of ETH spot</div>
+      <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--gain)"></i>Winning month</span><span><i class="sw" style="background:var(--loss)"></i>Losing month</span></div>
+      <div class="chart" id="bars"></div>
+    </div>
+    <div class="plate">
+      <div class="ctitle">Cumulative P&amp;L, % of ETH spot</div>
+      <div class="csub">Sum of monthly results at 1x notional (1 ETH of options per 1 ETH of capital), not compounded.</div>
+      <div class="chart" id="cum"></div>
+    </div>
+    <div class="notes">
+      <ul>
+        <li>Backtest prices each month's options at Deribit's ETH volatility index (DVOL) × 0.955, with today's Derive smile on the wings, and charges 0.3% of spot per month for spread and fees. It holds every fly to expiry.</li>
+        <li>The backtest uses exact ±10% strikes. Derive's nearest listed strikes today are 1500 and 1800 (±9%), which is what the payoff chart shows.</li>
+        <li>The average monthly result (+0.38%) is about one standard error above zero, so it could be luck. Calm stretches like 2023 lose month after month.</li>
+      </ul>
+    </div>
+    <details>
+      <summary>All 68 months as a table</summary>
+      <div class="tablewrap"><table id="tbl"><thead><tr><th>Expiry</th><th>ETH move</th><th>Implied vol</th><th>Debit</th><th>P&amp;L</th><th>Cumulative</th></tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+</main>
+
+<script>
+const D = {"spot":1644.4,"debit_fill":119.6,"debit_mid":114.9,"legs":{"C":112.1,"P":113.1,"WC":52.4,"WP":53.2},"payoff":[[1200,30.4],[1210,30.4],[1220,30.4],[1230,30.4],[1240,30.4],[1250,30.4],[1260,30.4],[1270,30.4],[1280,30.4],[1290,30.4],[1300,30.4],[1310,30.4],[1320,30.4],[1330,30.4],[1340,30.4],[1350,30.4],[1360,30.4],[1370,30.4],[1380,30.4],[1390,30.4],[1400,30.4],[1410,30.4],[1420,30.4],[1430,30.4],[1440,30.4],[1450,30.4],[1460,30.4],[1470,30.4],[1480,30.4],[1490,30.4],[1500,30.4],[1510,20.4],[1520,10.4],[1530,0.4],[1540,-9.6],[1550,-19.6],[1560,-29.6],[1570,-39.6],[1580,-49.6],[1590,-59.6],[1600,-69.6],[1610,-79.6],[1620,-89.6],[1630,-99.6],[1640,-109.6],[1650,-119.6],[1660,-109.6],[1670,-99.6],[1680,-89.6],[1690,-79.6],[1700,-69.6],[1710,-59.6],[1720,-49.6],[1730,-39.6],[1740,-29.6],[1750,-19.6],[1760,-9.6],[1770,0.4],[1780,10.4],[1790,20.4],[1800,30.4],[1810,30.4],[1820,30.4],[1830,30.4],[1840,30.4],[1850,30.4],[1860,30.4],[1870,30.4],[1880,30.4],[1890,30.4],[1900,30.4],[1910,30.4],[1920,30.4],[1930,30.4],[1940,30.4],[1950,30.4],[1960,30.4],[1970,30.4],[1980,30.4],[1990,30.4],[2000,30.4],[2010,30.4],[2020,30.4],[2030,30.4],[2040,30.4],[2050,30.4],[2060,30.4],[2070,30.4],[2080,30.4],[2090,30.4],[2100,30.4]],"monthly":[{"d":"2021-04-30","pnl":1.605,"move":69.0,"iv":86.2,"debit":8.09,"cum":1.605},{"d":"2021-05-28","pnl":1.656,"move":-13.03,"iv":91.7,"debit":8.04,"cum":3.261},{"d":"2021-06-25","pnl":1.322,"move":-29.72,"iv":162.5,"debit":8.38,"cum":4.583},{"d":"2021-07-30","pnl":1.404,"move":39.6,"iv":113.2,"debit":8.3,"cum":5.987},{"d":"2021-08-27","pnl":1.578,"move":32.29,"iv":99.2,"debit":8.12,"cum":7.565},{"d":"2021-09-24","pnl":1.594,"move":-10.61,"iv":97.5,"debit":8.11,"cum":9.159},{"d":"2021-10-29","pnl":1.501,"move":50.66,"iv":97.2,"debit":8.2,"cum":10.66},{"d":"2021-11-26","pnl":-3.203,"move":-5.25,"iv":102.3,"debit":8.15,"cum":7.457},{"d":"2021-12-31","pnl":1.308,"move":-9.84,"iv":102.4,"debit":8.24,"cum":8.765},{"d":"2022-01-28","pnl":1.827,"move":-30.9,"iv":79.4,"debit":7.87,"cum":10.592},{"d":"2022-02-25","pnl":0.624,"move":8.83,"iv":81.1,"debit":7.9,"cum":11.216},{"d":"2022-03-25","pnl":1.818,"move":12.23,"iv":79.9,"debit":7.88,"cum":13.034},{"d":"2022-04-29","pnl":1.718,"move":-9.82,"iv":67.5,"debit":7.81,"cum":14.752},{"d":"2022-05-27","pnl":2.162,"move":-37.63,"iv":63.7,"debit":7.54,"cum":16.914},{"d":"2022-06-24","pnl":1.627,"move":-30.04,"iv":94.3,"debit":8.07,"cum":18.541},{"d":"2022-07-29","pnl":1.421,"move":38.83,"iv":109.8,"debit":8.28,"cum":19.962},{"d":"2022-08-26","pnl":1.533,"move":-12.12,"iv":104.5,"debit":8.17,"cum":21.495},{"d":"2022-09-30","pnl":1.436,"move":-11.77,"iv":107.0,"debit":8.26,"cum":22.931},{"d":"2022-10-28","pnl":1.685,"move":20.01,"iv":89.2,"debit":8.01,"cum":24.616},{"d":"2022-11-25","pnl":1.903,"move":-23.56,"iv":75.0,"debit":7.8,"cum":26.519},{"d":"2022-12-30","pnl":-6.483,"move":-1.86,"iv":81.7,"debit":8.04,"cum":20.036},{"d":"2023-01-27","pnl":2.239,"move":33.11,"iv":61.0,"debit":7.46,"cum":22.275},{"d":"2023-02-24","pnl":-7.069,"move":0.66,"iv":60.1,"debit":7.43,"cum":15.206},{"d":"2023-03-31","pnl":2.298,"move":13.88,"iv":52.9,"debit":7.4,"cum":17.504},{"d":"2023-04-28","pnl":-3.418,"move":4.31,"iv":59.9,"debit":7.43,"cum":14.086},{"d":"2023-05-26","pnl":-3.513,"move":-3.87,"iv":50.7,"debit":7.08,"cum":10.573},{"d":"2023-06-30","pnl":-2.397,"move":4.93,"iv":44.2,"debit":7.02,"cum":8.176},{"d":"2023-07-28","pnl":-4.513,"move":-2.5,"iv":43.4,"debit":6.71,"cum":3.663},{"d":"2023-08-25","pnl":3.791,"move":-11.78,"iv":32.7,"debit":5.91,"cum":7.454},{"d":"2023-09-29","pnl":-5.648,"move":1.2,"iv":36.5,"debit":6.55,"cum":1.806},{"d":"2023-10-27","pnl":0.689,"move":6.94,"iv":33.2,"debit":5.95,"cum":2.495},{"d":"2023-11-24","pnl":3.082,"move":16.92,"iv":41.9,"debit":6.62,"cum":5.577},{"d":"2023-12-29","pnl":2.232,"move":9.89,"iv":51.8,"debit":7.36,"cum":7.809},{"d":"2024-01-26","pnl":-6.119,"move":-1.71,"iv":63.3,"debit":7.52,"cum":1.69},{"d":"2024-02-23","pnl":3.077,"move":31.19,"iv":41.9,"debit":6.62,"cum":4.767},{"d":"2024-03-29","pnl":2.206,"move":17.95,"iv":55.6,"debit":7.49,"cum":6.973},{"d":"2024-04-26","pnl":1.894,"move":-10.78,"iv":75.6,"debit":7.81,"cum":8.867},{"d":"2024-05-31","pnl":1.999,"move":20.9,"iv":62.9,"debit":7.7,"cum":10.866},{"d":"2024-06-28","pnl":2.094,"move":-9.93,"iv":63.8,"debit":7.54,"cum":12.96},{"d":"2024-07-26","pnl":-3.99,"move":-3.59,"iv":55.5,"debit":7.28,"cum":8.97},{"d":"2024-08-30","pnl":2.074,"move":-22.96,"iv":60.1,"debit":7.63,"cum":11.044},{"d":"2024-09-27","pnl":-1.492,"move":6.25,"iv":60.5,"debit":7.44,"cum":9.552},{"d":"2024-10-25","pnl":0.507,"move":-8.11,"iv":56.2,"debit":7.3,"cum":10.059},{"d":"2024-11-29","pnl":2.008,"move":50.51,"iv":62.6,"debit":7.69,"cum":12.067},{"d":"2024-12-27","pnl":2.147,"move":-10.15,"iv":64.3,"debit":7.55,"cum":14.214},{"d":"2025-01-31","pnl":-6.649,"move":-1.52,"iv":70.7,"debit":7.87,"cum":7.565},{"d":"2025-02-28","pnl":2.231,"move":-32.04,"iv":61.3,"debit":7.47,"cum":9.796},{"d":"2025-03-28","pnl":2.213,"move":-15.64,"iv":62.0,"debit":7.49,"cum":12.009},{"d":"2025-04-25","pnl":-3.587,"move":-4.18,"iv":61.3,"debit":7.47,"cum":8.422},{"d":"2025-05-30","pnl":1.923,"move":40.02,"iv":66.2,"debit":7.78,"cum":10.345},{"d":"2025-06-27","pnl":-4.426,"move":-3.53,"iv":68.2,"debit":7.65,"cum":5.919},{"d":"2025-07-25","pnl":2.193,"move":53.88,"iv":62.6,"debit":7.51,"cum":8.112},{"d":"2025-08-29","pnl":1.965,"move":17.55,"iv":64.3,"debit":7.73,"cum":10.077},{"d":"2025-09-26","pnl":0.896,"move":-8.83,"iv":67.6,"debit":7.64,"cum":10.973},{"d":"2025-10-31","pnl":-4.136,"move":-3.81,"iv":60.7,"debit":7.64,"cum":6.837},{"d":"2025-11-28","pnl":2.116,"move":-22.14,"iv":65.4,"debit":7.58,"cum":8.953},{"d":"2025-12-26","pnl":-5.519,"move":-2.41,"iv":67.4,"debit":7.63,"cum":3.434},{"d":"2026-01-30","pnl":0.881,"move":-8.73,"iv":57.3,"debit":7.55,"cum":4.315},{"d":"2026-02-27","pnl":2.388,"move":-30.29,"iv":56.5,"debit":7.31,"cum":6.703},{"d":"2026-03-27","pnl":-0.46,"move":7.49,"iv":68.0,"debit":7.65,"cum":6.243},{"d":"2026-04-24","pnl":2.003,"move":15.53,"iv":70.2,"debit":7.7,"cum":8.246},{"d":"2026-05-29","pnl":2.135,"move":-13.07,"iv":57.9,"debit":7.57,"cum":10.381},{"d":"2026-06-26","pnl":2.822,"move":-21.42,"iv":46.4,"debit":6.88,"cum":13.203},{"d":"2026-07-31","pnl":2.16,"move":18.04,"iv":57.1,"debit":7.54,"cum":15.363},{"d":"2026-08-28","pnl":2.744,"move":30.41,"iv":48.0,"debit":6.96,"cum":18.107},{"d":"2026-09-25","pnl":2.714,"move":10.43,"iv":48.6,"debit":6.99,"cum":20.821},{"d":"2026-10-30","pnl":2.591,"move":-16.74,"iv":45.9,"debit":7.11,"cum":23.412},{"d":"2026-11-27","pnl":2.53,"move":-26.06,"iv":52.8,"debit":7.17,"cum":25.942}],"stats":{"avg":0.382,"win":75,"worst":-7.069,"best":3.791,"total":25.94,"n":68},"mdd":-24.83};
+const NS = "http://www.w3.org/2000/svg";
+const fmtUsd = v => (v < 0 ? "−$" : "+$") + Math.abs(v).toFixed(2);
+const fmtPct = (v, d = 2) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(d) + "%";
+const fmtNum = v => Math.round(v).toLocaleString("en-US");
+const monthName = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function niceTicks(min, max, count = 5) {
+  const span = max - min, raw = span / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || 10 * mag;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, out = [];
+  for (let v = lo; v <= hi + step / 1e6; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function tile(parent, label, value, sub) {
+  const t = document.createElement("div"); t.className = "tile";
+  for (const [c, txt] of [["label", label], ["value", value], ["sub", sub]]) {
+    if (!txt) continue; const d = document.createElement("div"); d.className = c; d.textContent = txt; t.appendChild(d);
+  }
+  parent.appendChild(t);
+}
+function tooltip(container) {
+  const t = document.createElement("div"); t.className = "tip"; t.hidden = true; container.appendChild(t);
+  return {
+    show(rows, x, y) {
+      t.replaceChildren();
+      rows.forEach((r, i) => {
+        const d = document.createElement("div");
+        if (i === 0) { d.className = "tv"; d.textContent = r; }
+        else if (Array.isArray(r)) { d.className = "row"; const a = document.createElement("span"); a.className = "tl"; a.textContent = r[0]; const b = document.createElement("span"); b.textContent = r[1]; d.append(a, b); }
+        else { d.className = "tl"; d.textContent = r; }
+        t.appendChild(d);
+      });
+      t.hidden = false;
+      const cw = container.clientWidth, tw = t.offsetWidth;
+      t.style.left = Math.min(Math.max(0, x + 14), cw - tw) + "px";
+      t.style.top = Math.max(0, y - t.offsetHeight - 12) + "px";
+    },
+    hide() { t.hidden = true; }
+  };
+}
+
+/* ---------- tiles ---------- */
+(function tiles() {
+  const s = D.spot, deb = D.debit_fill, maxw = 150 - deb;
+  const a = document.getElementById("tiles-today");
+  tile(a, "Debit paid", "$" + deb.toFixed(2), (deb / s * 100).toFixed(2) + "% of spot, at ask/bid");
+  tile(a, "Max loss", fmtUsd(-deb), "if ETH settles at 1,650");
+  tile(a, "Max profit", fmtUsd(maxw), "+" + (maxw / s * 100).toFixed(2) + "%, below 1,500 or above 1,800");
+  tile(a, "Breakevens", fmtNum(1650 - deb) + " / " + fmtNum(1650 + deb), "ETH must move ±" + (deb / 1650 * 100).toFixed(1) + "%");
+  const st = D.stats, b = document.getElementById("tiles-hist");
+  tile(b, "Average month", fmtPct(st.avg), "of spot, after costs");
+  tile(b, "Winning months", st.win + "%", Math.round(st.win * st.n / 100) + " of " + st.n);
+  tile(b, "Worst month", fmtPct(st.worst), "ETH pinned the strike");
+  tile(b, "Cumulative", fmtPct(st.total, 1), "max drawdown " + fmtPct(D.mdd, 1));
+  document.getElementById("payoff-sub").textContent =
+    "Live Derive quotes: buy 1650 call $" + D.legs.C.toFixed(2) + " + 1650 put $" + D.legs.P.toFixed(2) +
+    ", sell 1800 call $" + D.legs.WC.toFixed(2) + " + 1500 put $" + D.legs.WP.toFixed(2) + ". ETH spot " + D.spot.toFixed(0) + ".";
+})();
+
+/* ---------- payoff line ---------- */
+function drawPayoff() {
+  const box = document.getElementById("payoff"); box.replaceChildren();
+  const W = Math.max(320, box.clientWidth), H = W < 520 ? 260 : 320, m = { t: 22, r: 18, b: 34, l: 52 };
+  const pts = D.payoff, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = xs[0], x1 = xs[xs.length - 1];
+  const ySpan = Math.max(...ys) - Math.min(...ys);
+  const yt = niceTicks(Math.min(...ys) - ySpan * 0.12, Math.max(...ys) + ySpan * 0.08, 6), y0 = yt[0], y1 = yt[yt.length - 1];
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: "img",
+    "aria-label": `Payoff at expiry: loss of ${D.debit_fill.toFixed(2)} dollars per ETH if ETH settles at 1650, rising to a profit of ${(150 - D.debit_fill).toFixed(2)} dollars below 1500 or above 1800.` }, box);
+  const g = el("g", { class: "axis" }, svg);
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, g);
+    const t = el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, g); t.textContent = (v < 0 ? "−" : "") + Math.abs(v);
+  });
+  const xt = W < 520 ? [1200, 1500, 1800, 2100] : [1200, 1350, 1500, 1800, 1950, 2100];
+  xt.forEach(v => { const t = el("text", { x: X(v), y: H - m.b + 18, "text-anchor": "middle" }, g); t.textContent = fmtNum(v); });
+  const xl = el("text", { x: W - m.r, y: H - 2, "text-anchor": "end" }, g); xl.textContent = "ETH price at expiry";
+  // washes above / below zero
+  const clipUp = el("clipPath", { id: "pu" }, svg); el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: Y(0) - m.t }, clipUp);
+  const clipDn = el("clipPath", { id: "pd" }, svg); el("rect", { x: m.l, y: Y(0), width: W - m.l - m.r, height: H - m.b - Y(0) }, clipDn);
+  const area = "M" + X(x0) + "," + Y(0) + pts.map(p => "L" + X(p[0]) + "," + Y(p[1])).join("") + "L" + X(x1) + "," + Y(0) + "Z";
+  el("path", { d: area, fill: "var(--gain-wash)", "clip-path": "url(#pu)" }, svg);
+  el("path", { d: area, fill: "var(--loss-wash)", "clip-path": "url(#pd)" }, svg);
+  // spot marker
+  el("line", { x1: X(D.spot), x2: X(D.spot), y1: m.t, y2: Y(-D.debit_fill) - 10, stroke: "var(--axis)", "stroke-width": 1 }, svg);
+  const sl = el("text", { x: X(D.spot) - 6, y: m.t + 10, "text-anchor": "end", class: "lbl" }, svg); sl.textContent = "Spot " + fmtNum(D.spot);
+  // payoff line
+  el("path", { d: "M" + pts.map(p => X(p[0]) + "," + Y(p[1])).join("L"), fill: "none", stroke: "var(--gain)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  // annotations
+  const deb = D.debit_fill;
+  el("circle", { cx: X(1650), cy: Y(-deb), r: 4.5, fill: "var(--loss)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+  const ml = el("text", { x: X(1650), y: Y(-deb) + 20, "text-anchor": "middle", class: "lbl strong" }, svg); ml.textContent = "Max loss " + fmtUsd(-deb) + " at 1,650";
+  [1650 - deb, 1650 + deb].forEach((b, i) => {
+    el("circle", { cx: X(b), cy: Y(0), r: 4.5, fill: "var(--ink-2)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+    const t = el("text", { x: X(b) + (i ? 8 : -8), y: Y(0) - 8, "text-anchor": i ? "start" : "end", class: "lbl" }, svg); t.textContent = "Breakeven " + fmtNum(b);
+  });
+  const mp = el("text", { x: X(x1), y: Y(150 - deb) - 10, "text-anchor": "end", class: "lbl strong" }, svg); mp.textContent = "Max profit " + fmtUsd(150 - deb);
+  el("circle", { cx: X(1800), cy: Y(150 - deb), r: 4.5, fill: "var(--gain)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+  el("circle", { cx: X(1500), cy: Y(150 - deb), r: 4.5, fill: "var(--gain)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+  // crosshair
+  const ch = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" }, svg);
+  const dot = el("circle", { r: 5, fill: "var(--gain)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }, svg);
+  const tip = tooltip(box);
+  let idx = pts.findIndex(p => p[0] >= 1650);
+  const show = i => {
+    idx = Math.max(0, Math.min(pts.length - 1, i)); const p = pts[idx], px = X(p[0]), py = Y(p[1]);
+    ch.setAttribute("x1", px); ch.setAttribute("x2", px); ch.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("fill", p[1] >= 0 ? "var(--gain)" : "var(--loss)"); dot.setAttribute("visibility", "visible");
+    const r = box.clientWidth / W;
+    tip.show([fmtUsd(p[1]) + " per ETH", ["ETH at expiry", fmtNum(p[0])], ["Move from 1,650", fmtPct((p[0] / 1650 - 1) * 100, 1)], ["P&L, % of spot", fmtPct(p[1] / D.spot * 100)]], px * r, py * r);
+  };
+  const hide = () => { ch.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hide(); };
+  svg.addEventListener("pointermove", e => {
+    const rect = svg.getBoundingClientRect(), vx = (e.clientX - rect.left) * W / rect.width;
+    const v = x0 + (vx - m.l) / (W - m.l - m.r) * (x1 - x0);
+    show(Math.round((v - x0) / (xs[1] - xs[0])));
+  });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", () => show(idx));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", e => { if (e.key === "ArrowRight") { show(idx + 1); e.preventDefault(); } if (e.key === "ArrowLeft") { show(idx - 1); e.preventDefault(); } });
+}
+
+/* ---------- monthly bars ---------- */
+function drawBars() {
+  const box = document.getElementById("bars"); box.replaceChildren();
+  const rows = D.monthly, n = rows.length;
+  const W = Math.max(320, box.clientWidth), H = W < 520 ? 240 : 300, m = { t: 14, r: 12, b: 30, l: 46 };
+  const vals = rows.map(r => r.pnl), yt = niceTicks(Math.min(...vals), Math.max(...vals), 6), y0 = yt[0], y1 = yt[yt.length - 1];
+  const band = (W - m.l - m.r) / n, bw = Math.min(24, Math.max(2, band - 2));
+  const Y = v => m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Monthly P&L of the long ±10% iron fly, ${n} months. ${Math.round(D.stats.win * n / 100)} winning months; worst ${D.stats.worst}%, best ${D.stats.best}% of spot. Full values in the table below.` }, box);
+  const g = el("g", { class: "axis" }, svg);
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, g);
+    const t = el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, g); t.textContent = (v < 0 ? "−" : "") + Math.abs(v) + "%";
+  });
+  let lastYear = null, lastLabelX = -1e9;
+  rows.forEach((r, i) => {
+    const yr = r.d.slice(0, 4);
+    if (yr !== lastYear) {
+      lastYear = yr; const cx = m.l + i * band;
+      el("line", { x1: cx, x2: cx, y1: H - m.b, y2: H - m.b + 5, stroke: "var(--axis)" }, g);
+      if (cx - lastLabelX >= 34) { const t = el("text", { x: cx + 3, y: H - m.b + 18, "text-anchor": "start" }, g); t.textContent = yr; lastLabelX = cx; }
+    }
+  });
+  const tip = tooltip(box), r0 = Y(0);
+  rows.forEach((r, i) => {
+    const cx = m.l + i * band + band / 2, x = cx - bw / 2, yv = Y(r.pnl), h = Math.abs(yv - r0), rad = Math.min(4, h, bw / 2);
+    let d;
+    if (r.pnl >= 0) d = `M${x},${r0}V${yv + rad}Q${x},${yv} ${x + rad},${yv}H${x + bw - rad}Q${x + bw},${yv} ${x + bw},${yv + rad}V${r0}Z`;
+    else d = `M${x},${r0}V${yv - rad}Q${x},${yv} ${x + rad},${yv}H${x + bw - rad}Q${x + bw},${yv} ${x + bw},${yv - rad}V${r0}Z`;
+    const p = el("path", { d, fill: r.pnl >= 0 ? "var(--gain)" : "var(--loss)" }, svg);
+    const hit = el("rect", { x: m.l + i * band, y: m.t, width: band, height: H - m.t - m.b, fill: "transparent" }, svg);
+    const on = () => {
+      p.setAttribute("opacity", "0.75");
+      const sc = box.clientWidth / W;
+      tip.show([fmtPct(r.pnl) + " of spot", monthName(r.d) + " expiry", ["ETH move", fmtPct(r.move, 1)], ["Implied vol", r.iv.toFixed(0) + "%"], ["Debit", r.debit.toFixed(2) + "%"]], cx * sc, Math.min(yv, r0) * sc);
+    };
+    const off = () => { p.removeAttribute("opacity"); tip.hide(); };
+    hit.addEventListener("pointerenter", on); hit.addEventListener("pointerleave", off);
+  });
+  // label the extremes only
+  const iw = vals.indexOf(Math.min(...vals)), ib = vals.indexOf(Math.max(...vals));
+  [[iw, "Worst " + fmtPct(vals[iw]) + ", " + monthName(rows[iw].d)], [ib, "Best " + fmtPct(vals[ib])]].forEach(([i, txt]) => {
+    const cx = m.l + i * band + band / 2, yy = vals[i] < 0 ? Y(vals[i]) + 14 : Y(vals[i]) - 6;
+    const anchor = cx > W * 0.7 ? "end" : cx < W * 0.3 ? "start" : "middle";
+    const t = el("text", { x: cx, y: yy, "text-anchor": anchor, class: "lbl strong" }, svg); t.textContent = txt;
+  });
+}
+
+/* ---------- cumulative line ---------- */
+function drawCum() {
+  const box = document.getElementById("cum"); box.replaceChildren();
+  const rows = D.monthly, n = rows.length;
+  const W = Math.max(320, box.clientWidth), H = W < 520 ? 230 : 280, m = { t: 22, r: 60, b: 30, l: 46 };
+  const vals = [0, ...rows.map(r => r.cum)], yt = niceTicks(Math.min(...vals), Math.max(...vals), 5), y0 = yt[0], y1 = yt[yt.length - 1];
+  const X = i => m.l + i / n * (W - m.l - m.r), Y = v => m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: "img", "aria-label": `Cumulative P&L rising to ${D.stats.total.toFixed(1)}% of spot over ${n} months, with a maximum drawdown of ${D.mdd.toFixed(1)} points.` }, box);
+  const g = el("g", { class: "axis" }, svg);
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, g);
+    const t = el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, g); t.textContent = (v < 0 ? "−" : "") + Math.abs(v) + "%";
+  });
+  let lastYear = null, lastLabelX = -1e9;
+  rows.forEach((r, i) => {
+    const yr = r.d.slice(0, 4);
+    if (yr !== lastYear) {
+      lastYear = yr; const cx = X(i + 1);
+      el("line", { x1: cx, x2: cx, y1: H - m.b, y2: H - m.b + 5, stroke: "var(--axis)" }, g);
+      if (cx - lastLabelX >= 34) { const t = el("text", { x: cx + 3, y: H - m.b + 18, "text-anchor": "start" }, g); t.textContent = yr; lastLabelX = cx; }
+    }
+  });
+  const P = vals.map((v, i) => [X(i), Y(v)]);
+  el("path", { d: "M" + X(0) + "," + Y(0) + P.map(p => "L" + p[0] + "," + p[1]).join("") + "L" + X(n) + "," + Y(0) + "Z", fill: "var(--gain-wash)" }, svg);
+  // drawdown: peak -> trough
+  let peak = 0, pk = 0, best = 0, from = 0, to = 0;
+  vals.forEach((v, i) => { if (v > peak) { peak = v; pk = i; } if (v - peak < best) { best = v - peak; from = pk; to = i; } });
+  el("rect", { x: X(from), y: m.t, width: X(to) - X(from), height: H - m.t - m.b, fill: "var(--loss-wash)" }, svg);
+  const dl = el("text", { x: (X(from) + X(to)) / 2, y: m.t - 6, "text-anchor": "middle", class: "lbl" }, svg);
+  dl.textContent = "Drawdown " + fmtPct(best, 1) + " (" + monthName(rows[from - 1 >= 0 ? from - 1 : 0].d) + " – " + monthName(rows[to - 1].d) + ")";
+  el("path", { d: "M" + P.map(p => p[0] + "," + p[1]).join("L"), fill: "none", stroke: "var(--gain)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  const last = P[P.length - 1];
+  el("circle", { cx: last[0], cy: last[1], r: 4.5, fill: "var(--gain)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+  const el_ = el("text", { x: last[0] + 8, y: last[1] + 4, class: "lbl strong" }, svg); el_.textContent = fmtPct(D.stats.total, 1);
+  const ch = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" }, svg);
+  const dot = el("circle", { r: 5, fill: "var(--gain)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }, svg);
+  const tip = tooltip(box); let idx = n;
+  const show = i => {
+    idx = Math.max(1, Math.min(n, i)); const r = rows[idx - 1], px = X(idx), py = Y(r.cum), sc = box.clientWidth / W;
+    ch.setAttribute("x1", px); ch.setAttribute("x2", px); ch.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("visibility", "visible");
+    tip.show([fmtPct(r.cum, 1) + " cumulative", monthName(r.d) + " expiry", ["That month", fmtPct(r.pnl)], ["ETH move", fmtPct(r.move, 1)]], px * sc, py * sc);
+  };
+  const hide = () => { ch.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hide(); };
+  svg.addEventListener("pointermove", e => { const rect = svg.getBoundingClientRect(), vx = (e.clientX - rect.left) * W / rect.width; show(Math.round((vx - m.l) / (W - m.l - m.r) * n)); });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", () => show(idx)); svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", e => { if (e.key === "ArrowRight") { show(idx + 1); e.preventDefault(); } if (e.key === "ArrowLeft") { show(idx - 1); e.preventDefault(); } });
+}
+
+/* ---------- table ---------- */
+(function table() {
+  const tb = document.querySelector("#tbl tbody");
+  D.monthly.forEach(r => {
+    const tr = document.createElement("tr");
+    [monthName(r.d), fmtPct(r.move, 1), r.iv.toFixed(0) + "%", r.debit.toFixed(2) + "%", fmtPct(r.pnl), fmtPct(r.cum, 1)].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+})();
+
+function drawAll() { drawPayoff(); drawBars(); drawCum(); }
+drawAll();
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+</script>
