@@ -218,6 +218,7 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Ladder 20% put (3x) when weekly RSI ≤ 35 in last 4 wks + up week: half hedge / no hedge / full hedge | +$221 / +$339 / +$103 per month (20 trades); worst DD −$13.0k / −$23.9k / −$8.3k; Sharpe 0.62 / 0.63 / 0.42 | −$10.7k / −$20.6k / −$6.3k | +$15k / +$23k / +$7k | chart `docs/eth_rsi35_put_ladder.html` | `rsi35_halfhedge.py` |
 | **Ladder 20% put (3x) every up week, half delta hedge from day 1** | **+$1,503 per month, Sharpe 1.54 (best risk-adjusted tested)** | −$11.6k | +$104k | −$18.7k avg, −$22.1k worst start | `rsi35_halfhedge.py` |
 | Ladder 20% put (3x), combined rule: up week OR weekly RSI < 35; half / no / full hedge | +$1,425 / +$1,744 / +$1,105 per month; worst DD −$46.5k / −$85.4k / −$26.5k; Sharpe 1.07 / 0.80 / 1.28 (worse than up-week only: the extra oversold-down-week trades lose −$24 per month alone) | −$31.8k / −$58.6k / −$11.8k | — | chart `docs/eth_rsi35_put_ladder.html` | `rsi35_halfhedge.py` |
+| Far-OTM, longer tenor (up week, half hedge, $300k laddered weekly): 20% 1-mo / 30% 2-mo / 30% 3-mo / 25% 2-mo | +$1,571 / +$727 / +$609 / +$688 per month; worst DD −$22.1k / −$17.6k / −$23.3k / −$24.5k; Sharpe 1.59 / 1.08 / 0.73 / 0.79; at equal drawdown 30% 2-mo earns +$915 vs +$1,571 | −$11.6k / −$7.8k / −$13.6k / −$11.1k | — | — | `long_tenor_puts.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
