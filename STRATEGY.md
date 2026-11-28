@@ -209,6 +209,8 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Buy monthly put after down week by strike: ATM / 5% / 10% OTM | +$1,027 (t 1.0) / +$717 / +$373 per month; DD ≈ −$40k each. Switch with ATM buy leg: +$1,882 per month, DD −$29.5k | — | — | — | `buy_puts.py 0.0` |
 | **Laddered switch, 4 weekly tranches of 28-day puts: sell 20% after up week (3x) : buy ATM after down week (1x)** | **+$1,870 per month (worst start day +$1,356)** | −$18.8k | — | −$28k avg, −$36.7k worst start (daily MtM) | `combo_ladder.py` |
 | Same idea, single position, averaged over all 28 start days | sell leg alone +$617 per month (−$146 to +$1,106 by start day), DD −$21k avg / −$37k worst; buy-ATM leg alone +$19 per month (−$1,084 to +$1,118) | — | — | — | `combo_ladder.py` |
+| Ladder recovery times (fixed, 3:1): drawdowns > $10k took 48–607 days to recover; longest time below a high 427–1,337 days by start day (single position: 386–1,661) | — | — | — | — | `ladder_martingale.py` |
+| Ladder + martingale on the sell leg (recover losses over 1 / 3 / 5 wins, or double) | +$1,861 to +$4,757 per month, but max DD −$151k to −$1.35M and peak short notional $11M–$52M; doubling only after sell-leg losses: +$2,077, DD −$43k worst, 2x notional | — | — | — | `ladder_martingale.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
