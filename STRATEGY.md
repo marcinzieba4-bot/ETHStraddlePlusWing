@@ -199,6 +199,9 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Candle signal: up → sell 10% OTM put, down → sell 10% OTM call | −0.11% to −0.92% | −41% to −53% | — | — | `candle_martingale.py` |
 | Same + martingale (double / recover losses) | ruin in 43% / 62% of reshuffled 5-yr paths | — | — | — | `candle_martingale.py` |
 | Sell monthly put, fixed $100k notional: 10% / 15% / 20% OTM | +$692 / +$764 / +$871 per month (t 0.8 / 1.2 / 1.9) | −$24.5k / −$20.5k / −$16.2k | +$47k / +$52k / +$59k | −$41k / −$33k / −$23k settled; −$58k / −$50k / −$41k daily MtM | `sell_puts.py` |
+| Same, only if ETH up over last 7d/30d: 10% / 15% / 20% OTM | +$1,200 / +$1,045 / +$825 per month (30 trades) | −$9.3k / −$5.5k / −$1.4k | +$82k / +$71k / +$56k | −$9.3k / −$5.5k / −$1.4k settled; −$19k / −$15k / −$11k daily MtM | `put_variants.py` |
+| Weekly 10% OTM put, always, $100k | +$2,021 per month (−$581 to +$2,021 depending on weekly IV/skew assumption) | −$28.8k | +$137k | −$32k settled | `put_variants.py` |
+| Put selling + martingale (double / recover) | raises max DD; 95th pct reshuffled: −$67k (double) / −$276k and $45M notional (recover) | — | — | — | `put_variants.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
@@ -206,6 +209,7 @@ Lessons:
 - The delta-hedged short strangle depends entirely on the vol level sold: +0.30%/month at 0.955×DVOL, +1.70% at 1.05×DVOL. Only worth it as a maker selling rich vol. It needs ~$175 IM per unit on Derive (carry + strangle: 4.5x max, 5.6x liquidation).
 - The long straddle, unlike the capped fly, is a real hedge for the carry's crash risks (+9% to +23% in −30% months).
 - Martingale sizing never fixes a negative-expectancy trade. With naked short options a single month can lose 20–50% of notional, so doubling after it quickly hits Derive's margin cap (~9–10x for a naked 10% OTM option) or ruins the account.
+- Trend filter for put selling: selling only after ETH rose over the last 7–60 days skipped 11 of 13 crash months (ETH < −15%); selling only after declines lost money. Few crash events, so treat as promising, not proven. It does not help weeklies.
 
 ## 9. Reproduce
 
