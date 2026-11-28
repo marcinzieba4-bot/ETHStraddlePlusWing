@@ -1,0 +1,192 @@
+# ETH Straddle + Wings + Staked Carry on Derive
+
+Snapshot: **28 Nov 2026**. ETH $1,651, wstETH $2,064 (1.25 ETH per wstETH), Derive v3 Prime universe.
+All margin numbers come from Derive's own engine (`public/get_margin`). Stress tests use a replica of
+that engine (`model/pm_margin.py`), which matches the live engine to within $0.30 per unit.
+
+---
+
+## 1. TL;DR: what to act on
+
+| Question | Answer |
+|---|---|
+| Which margin mode? | **Portfolio Margin (PM2), Prime universe.** wstETH counts there as ETH-hedging ("risk-cancelling") collateral. Standard Margin allows only ~2.7x. |
+| Max leverage Derive allows | **~7.8x notional/equity** (initial margin). **Liquidation at ~9.7x.** |
+| What uses the margin | The **carry leg** (wstETH + short perp) uses **~90%**: $190 of the $211 per 1-ETH unit. The iron fly needs only ~$21 at entry (~$35 near expiry). |
+| Max leverage that survives stress | A June-2022 wstETH depeg (-6.5%) liquidates you above **5.9x**. A crash combo liquidates above **6.0x**, a rally combo above **5.7x**. |
+| **Recommended leverage** | **3–4x** (at 4x you keep a margin surplus of ~31–35% of equity after the worst combo tested). |
+| Where the money comes from | **Carry**: funding ~8.3% (structural floor ~10.95% when the market is calm) + staking 2.3% − USDC borrow 4.1% on the borrowed part. That is **≈ +30% per year at 4x** at today's rates. |
+| Does the ATM premium add money? | **Not historically.** Over 68 monthly cycles (2021–26), the ATM iron fly lost **−0.86% of spot per cycle** after costs (−10% per year per 1x). ETH's implied vol ≈ realized vol, and ETH trends, so month-end moves beat the straddle. |
+| Recommended design | Run the carry at 3–4x. Either drop the options leg, or sell the fly **only when IV/RV > 1.15**, at **≤ 0.25–0.5x** of the carry notional. |
+
+---
+
+## 2. Structure (per 1 ETH "unit")
+
+| Leg | Instrument (Derive) | Qty | Purpose |
+|---|---|---|---|
+| Short ATM call | `ETH-20261225-1650-C` | −1 | premium |
+| Short ATM put | `ETH-20261225-1650-P` | −1 | premium |
+| Long OTM call | `ETH-20261225-1800-C` (+9%) | +1 | caps the upside loss |
+| Long OTM put | `ETH-20261225-1500-P` (−9%) | +1 | caps the downside loss |
+| Long wstETH | `WSTETH` collateral | 0.80 (= 1 ETH) | staking ~2.3% |
+| Short perp | `ETH-PERP` | −1 | earns funding; cancels the wstETH delta |
+
+Live Dec-25 monthly (27 days to expiry): ATM IV 62.6%. Strikes are 50 apart near ATM and 100 apart below 1600.
+
+| Iron fly | Credit at mid | Credit at bid/ask | Max loss at expiry | Breakevens | PM initial margin per unit |
+|---|---|---|---|---|---|
+| 1600/1650/1700 | 45.9 | 41.6 | 4.1 | 1604 / 1696 | $10.5 |
+| 1600/1650/1750 | 65.2 | 61.4 | 34.8 | 1585 / 1715 | $25.2 |
+| 1500/1650/1750 | 99.3 | 95.4 | 50.7 | 1551 / 1749 | $29.6 |
+| **1500/1650/1800** | **115.0** | **111.4** | **35.0** | **1535 / 1765** | **$21.4** |
+| 1400/1650/1900 | 158.8 | 156.1 | 91.2 | 1491 / 1809 | $40.3 |
+
+The 1500/1800 (±9%) fly is the best fit to the "5–10% wings" brief at today's strikes.
+
+**What "hedged" really means here.** The wings cap the loss at width − credit ($35). They don't remove the
+short-volatility exposure. Under fair pricing, the premium you collect equals the expected payout, so the only
+edge is implied vol being higher than realized vol later. The wstETH + perp pair is delta-neutral with itself.
+It doesn't hedge the options. It's a separate carry trade whose collateral also backs the options.
+
+---
+
+## 3. Derive margin mechanics that matter
+
+**Portfolio Margin.** IM = MtM + worst loss over a scenario grid + contingencies. MM uses 0.8× the worst loss and
+smaller contingencies. Liquidation happens when MM < 0. New trades need IM ≥ 0.
+- ETH grid: spot ±4/8/12/16% × vol up/static/down. Tail scenarios run −66% to +500%, dampened.
+- **wstETH is risk-cancelling in Prime.** It's shocked together with the ETH grid, so wstETH vs short perp nets to about zero. You pay only:
+  - wstETH haircut: **10% IM / 8.6% MM** of its value
+  - perp contingency: **1.5% IM / 0.75% MM** of notional
+  - option contingency: 0.25% IM / 0.15% MM of spot per net-short strike
+- Borrowing USDC (negative cash) is allowed in PM2. Live Prime borrow APY is **4.10%**. The rate model kinks at 80% utilization (4.8%) and rises to 104.8% at 100%.
+
+**Per unit, live engine:**
+
+| | Initial | Maintenance |
+|---|---|---|
+| Carry (0.8 wstETH + short 1 perp) | $189.7 (11.5%) | $154.3 (9.35%) |
+| Iron fly 1500/1650/1800 (at entry) | $21.4 | $15.5 |
+| **Total** | **$211.2** | **$169.8** |
+| → leverage (notional / equity) | **7.82x max** | **9.73x = liquidation** |
+
+**Standard Margin, for comparison:** $606 IM / $448 MM per unit, so 2.7x max and liquidation at 3.7x. Under SM the wstETH factor is only 0.72 and the perp needs 6.6%.
+
+**Two non-obvious effects:**
+1. **Rallies hurt margin more than crashes.** Every requirement is a % of ETH price. A +30% move raises the dollar requirement by 30%. A −30% move shrinks it.
+2. **The fly's margin grows into expiry.** As time value decays, the scenario loss approaches the full $35 max loss. Size for the at-expiry max loss, not the entry margin.
+
+---
+
+## 4. Stress tests (`model/stress.py`)
+
+Cells are the MM surplus after the stress, as % of starting equity. **A negative number means liquidated.**
+"liq at" is the leverage at which that stress exactly liquidates. PnL columns are the equity change.
+
+```
+stress                                                    2x     3x     4x     5x     6x   7.8x  liq at  PnL@4x  PnL@6x
+Base (no move)                                           79%    69%    59%    49%    38%    20%   9.71x   +0.0%   +0.0%
+ETH -30% gap, IV +20                                     82%    74%    65%    56%    47%    31%  11.38x   -7.2%  -10.8%
+ETH +30% gap, IV +10                                     71%    57%    42%    28%    13%   -13%   6.91x   -6.2%   -9.3%
+ETH +50% gap, IV +20                                     67%    50%    34%    17%     1%   -29%   6.05x   -7.4%  -11.1%
+Fly max loss at expiry, ETH -15%                         79%    69%    59%    48%    38%    19%   9.69x   -8.4%  -12.7%
+Fly max loss at expiry, ETH +15%                         74%    60%    47%    34%    21%    -3%   7.56x   -8.5%  -12.7%
+wstETH depeg -3%                                         73%    60%    46%    33%    19%    -5%   7.45x  -12.0%  -18.0%
+wstETH depeg -6.5% (Jun-2022 low)                        66%    49%    32%    15%    -2%   -33%   5.86x  -26.0%  -39.0%
+wstETH depeg -10%                                        59%    38%    17%    -4%   -24%   -62%   4.83x  -40.0%  -60.0%
+Funding at -150% APR cap for 7d                          74%    60%    47%    34%    21%    -3%   7.59x  -11.5%  -17.3%
+USDC borrow 50% APR for 30d                              76%    62%    48%    33%    19%    -6%   7.37x  -11.2%  -18.8%
+CRASH: -40%, IV+30, depeg -6.5%, fund cap 7d, borrow 30% 69%    52%    35%    18%     1%   -30%   6.05x  -41.9%  -64.1%
+RALLY: +40% into expiry (fly max loss), IV+15, borrow 30% 67%    49%    31%    13%    -5%   -37%   5.71x  -15.2%  -24.0%
+```
+
+**The dominant tail risk is a wstETH discount to ETH.** Each 1% of discount costs (leverage)% of equity.
+The options and ETH direction are second-order, because the fly's loss is capped.
+
+---
+
+## 5. Backtest, Mar 2021 → Nov 2026 (`model/backtest.py`)
+
+68 monthly cycles, entering and expiring on the last Friday of each month. Inputs:
+- **Volatility:** Deribit ETH DVOL × 0.955 (today's ratio of Derive ATM IV to DVOL), with today's Derive smile applied to the wings.
+- **Costs:** 0.3% of spot per cycle (the live mid vs bid/ask gap of 0.2%, plus fees).
+- **Carry:** held constant at today's rates. There's no long Derive funding history: v3 launched in Oct 2026.
+
+**Implied vs realized:** mean ATM IV 68.6% vs realized 67.8%. The ATM straddle cost 15.8% of spot on average,
+but the average month-end move was 17.7%. ETH trends, so terminal moves come out larger than daily vol implies.
+
+| Iron fly alone (per cycle, % of spot) | Credit | Avg PnL | Win % | Worst | Hit max loss |
+|---|---|---|---|---|---|
+| ±5% wings | 4.37% | −0.49% | 16% | −1.41% | 79% |
+| ±7.5% wings | 6.10% | −0.69% | 22% | −2.71% | 74% |
+| ±9% wings | 7.01% | −0.86% | 24% | −3.67% | 68% |
+| ±10% wings | 7.55% | −0.98% | 24% | −4.39% | 62% |
+| ±15% wings | 9.78% | −1.32% | 34% | −7.32% | 46% |
+
+The result holds when the inputs change. With an ATM/DVOL ratio of 0.955–1.05 and costs of 0.15–0.30%, the fly still averages **−0.58% to −0.86% per cycle**,
+with a standard error of 0.30%. Splitting entries into quartiles by IV / trailing-30d RV, **every quartile is negative**. The best quartile (IV/RV > 1.23) is −0.24%, about breakeven before costs.
+
+**Strategy on equity (carry at 4x, ±9% wings):**
+
+| Options size vs carry notional | Entry rule | CAGR | Max DD | Worst month |
+|---|---|---|---|---|
+| 0 (carry only) | — | +35.0%* | n/a* | n/a* |
+| 0.25 | IV/RV > 1.15 | +32.2% | −0.5% | −0.5% |
+| 0.5 | IV/RV > 1.15 | +29.1% | −5.2% | −3.4% |
+| 1.0 (as specified) | always | **−14.9%** | **−60.1%** | −12.4% |
+| 1.0 | IV/RV > 1.15 | +22.4% | −16.9% | −9.1% |
+
+\* Carry-only has no drawdown here only because carry was modelled at constant rates. Real risk comes from depeg,
+negative funding and borrow spikes (section 4). Treat about **+30% per year simple at 4x** as the expectation at today's rates.
+
+By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell from high levels in calm markets), 2024 −19%, 2025 +6%, 2026 −51%.
+
+---
+
+## 6. Recommended playbook
+
+**Setup**
+1. Open a **PM2 subaccount in Prime**.
+2. Deposit USDC or wstETH as equity E. For leverage L, buy `L·E/S` ETH-equivalent of wstETH (wstETH qty = that / 1.25), funding the rest with borrowed USDC.
+3. Short the same ETH-equivalent of `ETH-PERP`. Use a maker order: 0.01% fee vs 0.03% taker.
+
+**Options leg (if kept)**
+4. Before each monthly expiry, check IV/RV. Compare Derive ATM IV with the trailing 30-day realized vol. Sell only if IV/RV > 1.15.
+5. If selling, trade it as **one 4-leg RFQ** (fee discounts apply to the cheaper legs). Use 1650 ATM, 1500/1800 wings (±9%), size ≤ 0.5x of the carry notional.
+6. Let it settle in cash at expiry (Fri 08:00 UTC), then repeat.
+
+**Monthly maintenance**
+7. Re-hedge the perp to the wstETH ETH-equivalent. wstETH accrues about +0.2%/month vs ETH.
+8. Perp PnL settles to cash. Rallies increase the USDC borrow, so re-check leverage after big moves.
+
+**Monitoring and de-risk triggers**
+- **MM surplus < 25% of equity:** cut to 3x.
+- **wstETH/ETH discount > 1%:** cut leverage.
+- **Funding negative for more than 24h:** reduce the perp/wstETH size.
+- **USDC borrow > 10% APR:** the carry spread is gone, so deleverage.
+- **Carry spread check:** below about L × 10.7% − (L−1) × borrow, the carry is not worth the depeg risk.
+
+**Capacity (live).** Prime wstETH supply cap is 8,432 / 18,020 used. ETH perp OI is 14,970 / 750,000. Option OI cap is 6M.
+
+---
+
+## 7. Open questions and caveats
+
+- **How does Derive build the wstETH price feed?** Is it the market price (Curve/DEX stETH/ETH) or Lido's exchange rate × ETH? This decides whether a market depeg hits your margin. The feed is signed but its source isn't documented. **Ask Derive before going above 3x.** Section 4 assumes the market price (the conservative case).
+- Derive can change haircuts, grid sizes and caps by governance. The 7.8x figure is today's number.
+- Funding history on Derive v3 is only 53 days: mean 8.35% APR, 9% of hours negative. The formula pins funding at 10.95% APR while the perp premium stays inside a band, the same design as Binance's interest component.
+- The backtest uses Deribit DVOL as a proxy for Derive IV, daily closes rather than 08:00 UTC fixings, and today's smile for all history. With only 68 cycles, statistical power is modest, but the result is about 2 standard errors from zero.
+- Not modelled: liquidation fees (5% penalty plus a 10% liquidator fee on liquidated value), early assignment (Derive options are European and cash-settled, so there is none), and wstETH withdrawal-queue liquidity if you need to unwind on-chain.
+
+---
+
+## 8. Reproduce
+
+```bash
+cd model
+python3 live_check.py 20261225 1500 1800 10000   # live chain, credit, API margin vs replica, max leverage
+python3 stress.py 20261225 1500 1800             # stress table
+python3 backtest.py                              # 2021-2026 backtest from data/eth_dvol_px_daily.json
+```
+No dependencies beyond Python 3 and `curl`. The live scripts call Derive's public API at `https://api.derive.xyz/v3`.
