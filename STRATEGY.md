@@ -219,6 +219,9 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | **Ladder 20% put (3x) every up week, half delta hedge from day 1** | **+$1,503 per month, Sharpe 1.54 (best risk-adjusted tested)** | −$11.6k | +$104k | −$18.7k avg, −$22.1k worst start | `rsi35_halfhedge.py` |
 | Ladder 20% put (3x), combined rule: up week OR weekly RSI < 35; half / no / full hedge | +$1,425 / +$1,744 / +$1,105 per month; worst DD −$46.5k / −$85.4k / −$26.5k; Sharpe 1.07 / 0.80 / 1.28 (worse than up-week only: the extra oversold-down-week trades lose −$24 per month alone) | −$31.8k / −$58.6k / −$11.8k | — | chart `docs/eth_rsi35_put_ladder.html` | `rsi35_halfhedge.py` |
 | Far-OTM, longer tenor (up week, half hedge, $300k laddered weekly): 20% 1-mo / 30% 2-mo / 30% 3-mo / 25% 2-mo | +$1,571 / +$727 / +$609 / +$688 per month; worst DD −$22.1k / −$17.6k / −$23.3k / −$24.5k; Sharpe 1.59 / 1.08 / 0.73 / 0.79; at equal drawdown 30% 2-mo earns +$915 vs +$1,571 | −$11.6k / −$7.8k / −$13.6k / −$11.1k | — | — | `long_tenor_puts.py` |
+| Net-liquidity regime (Fed BS − TGA − RRP; 26-wk change of 4-wk avg, runs ~26 wks): 20% puts after up week, half hedge, UP only / DOWN only / all | +$1,086 / +$417 / +$1,503 per month; per trade ~$880 UP vs ~$420 DOWN; Sharpe 1.63 / 0.55 / 1.54; worst DD −$21.2k / −$27.6k / −$22.1k (worst DD = May 2021, an UP regime) | −$7.6k / −$11.6k / −$11.6k | — | — | `liquidity_regime.py` |
+| Same, sized by regime UP 1.5x / DOWN 0.5x | +$1,838 per month, Sharpe 1.76, worst DD −$31.8k (at equal DD: +$1,278 vs +$1,503 untilted) | −$11.4k | — | — | `liquidity_regime.py` |
+| 20% OTM calls, half hedge: liquidity DOWN any week / DOWN + down week / no filter | +$348 / +$44 / −$1,886 per month; worst DD −$55.8k / −$39.3k / −$174k | −$38.5k / −$30.0k / −$54k | — | — | `liquidity_regime.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
