@@ -29,8 +29,8 @@ def put_delta(S, K, T, atm):
     return ncdf((math.log(S / K) + 0.5 * sd * sd) / sd) - 1
 
 
-def simulate(phase, pred, size, hedge, px, dvol):
-    """hedge: None, or buffer above strike at which hedging starts (0 = at strike), or 'full'."""
+def simulate(phase, pred, size, hedge, px, dvol, ratio=1.0):
+    """hedge: None, or buffer above strike at which hedging starts (0 = at strike), or 'full'; ratio = share of delta hedged."""
     days = [START + dt.timedelta(i) for i in range((END - START).days + 1)]
     mtm = {d: 0.0 for d in days}
     realized = {d: 0.0 for d in days}
@@ -57,7 +57,7 @@ def simulate(phase, pred, size, hedge, px, dvol):
                     if t > d0:
                         mtm[t] += (prem - put_px(S, K, T, a)) * qty - cost + hedge_pnl
                     active = hedge == "full" or (hedge is not None and hedge != "full" and S <= K * (1 + hedge))
-                    h = qty * put_delta(S, K, T, a) if active else 0.0      # short perp (put delta is negative)
+                    h = ratio * qty * put_delta(S, K, T, a) if active else 0.0   # short perp; ratio 0.5 = half hedge
                     hedge_pnl -= abs(h - h_prev) * S * PERP_COST
                     hedge_pnl += h * (px[t1] - S) - h * S * FUNDING * (t1 - t).days / 365
                     h_prev = h
