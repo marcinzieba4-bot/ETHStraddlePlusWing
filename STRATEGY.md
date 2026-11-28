@@ -206,6 +206,7 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Buy 5% OTM put: monthly after down week / down month / RSI oversold | +$717 (t 0.8) / +$348 / ≈ −$75 to +$339 per month; DD −$40k / −$66k / −$12k to −$51k | — | — | — | `buy_puts.py` |
 | Buy weekly 5% OTM put (any filter except RSI<40 + down week) | negative (−$148 to −$2,597 per month) | — | — | — | `buy_puts.py` |
 | Regime switch: sell 20% put after up week, buy 5% put after down week | +$1,572 per month (t 1.7) | −$12k | +$107k | −$26.5k | `buy_puts.py` |
+| Buy monthly put after down week by strike: ATM / 5% / 10% OTM | +$1,027 (t 1.0) / +$717 / +$373 per month; DD ≈ −$40k each. Switch with ATM buy leg: +$1,882 per month, DD −$29.5k | — | — | — | `buy_puts.py 0.0` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
