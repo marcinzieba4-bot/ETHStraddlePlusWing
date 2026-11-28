@@ -1,20 +1,21 @@
-"""Buy 5% OTM puts (monthly or weekly) after a down candle or in oversold RSI. USD per $100k notional.
+"""Buy OTM puts (default 5%, or argv[1]) monthly or weekly after a down candle or in oversold RSI. USD per $100k notional.
 
 Pricing as put_variants.py (monthly: DVOL x 0.955 + monthly smile; weekly: DVOL x 0.98 + weekly smile).
 The buyer pays premium + min(0.03% spot, 12.5% premium) fee + 3% of premium half-spread + $0.50 per order.
 RSI as rsi_filter.py. Also tests a regime switch: sell the monthly 20% put after an up month, buy the 5% put
 after a down month.
-Usage: python3 buy_puts.py
+Usage: python3 buy_puts.py [otm=0.05]
 """
 import datetime as dt
 import math
+import sys
 
 import backtest as b
 import put_variants as pv
 import rsi_filter as rf
 from pm_margin import black76
 
-OTM = 0.05
+OTM = float(sys.argv[1]) if len(sys.argv) > 1 else 0.05
 
 
 def put_trade(kind, otm, d0, d1, px, dvol, side):
@@ -62,19 +63,19 @@ def main():
         for name, f in filters:
             show(name, run(kind, f, px, dvol), months)
 
-    print(f"\nREGIME SWITCH (monthly): sell 20% OTM put after an up month, buy 5% OTM put after a down month")
+    print(f"\nREGIME SWITCH (monthly): sell 20% OTM put after an up candle, buy {OTM:.0%} OTM put after a down candle")
     print(hdr)
     for lbd in (7, 30):
         legs_sell, legs_buy, combo = [], [], []
         for d0, d1 in pv.cycles("monthly", px, dvol):
             is_up = not down(lbd)(d0)
             s_ = put_trade("monthly", 0.20, d0, d1, px, dvol, "sell") if is_up else 0.0
-            b_ = put_trade("monthly", 0.05, d0, d1, px, dvol, "buy") if not is_up else 0.0
+            b_ = put_trade("monthly", OTM, d0, d1, px, dvol, "buy") if not is_up else 0.0
             legs_sell.append(s_)
             legs_buy.append(b_)
             combo.append(s_ + b_)
         show(f"sell-20% leg only ({lbd}d)", legs_sell, months)
-        show(f"buy-5% leg only ({lbd}d)", legs_buy, months)
+        show(f"buy-{OTM:.0%} leg only ({lbd}d)", legs_buy, months)
         show(f"combined ({lbd}d candle)", combo, months)
 
     print("\nSensitivity of the buyer to the vol level paid (avg/month, max DD):")
