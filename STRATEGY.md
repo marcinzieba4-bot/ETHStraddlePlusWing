@@ -217,6 +217,7 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Base 3x on up weeks + extra 3x / 6x when weekly RSI ≤ 30 in last 8 weeks | +$2,261 / +$2,670 per month, worst DD unchanged −$39.8k (only ~12 extreme trades, two clusters: mid-2022, Apr-2025) | — | — | — | `ladder_hedge_extremes.py` |
 | Ladder 20% put (3x) when weekly RSI ≤ 35 in last 4 wks + up week: half hedge / no hedge / full hedge | +$221 / +$339 / +$103 per month (20 trades); worst DD −$13.0k / −$23.9k / −$8.3k; Sharpe 0.62 / 0.63 / 0.42 | −$10.7k / −$20.6k / −$6.3k | +$15k / +$23k / +$7k | chart `docs/eth_rsi35_put_ladder.html` | `rsi35_halfhedge.py` |
 | **Ladder 20% put (3x) every up week, half delta hedge from day 1** | **+$1,503 per month, Sharpe 1.54 (best risk-adjusted tested)** | −$11.6k | +$104k | −$18.7k avg, −$22.1k worst start | `rsi35_halfhedge.py` |
+| Ladder 20% put (3x), combined rule: up week OR weekly RSI < 35; half / no / full hedge | +$1,425 / +$1,744 / +$1,105 per month; worst DD −$46.5k / −$85.4k / −$26.5k; Sharpe 1.07 / 0.80 / 1.28 (worse than up-week only: the extra oversold-down-week trades lose −$24 per month alone) | −$31.8k / −$58.6k / −$11.8k | — | chart `docs/eth_rsi35_put_ladder.html` | `rsi35_halfhedge.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.

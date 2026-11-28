@@ -1,5 +1,6 @@
-"""Sell 20% OTM 28-day puts (4 weekly tranches) when weekly RSI <= 35 in the last 4 weeks AND the last week closed up,
-with half of the put's delta hedged with the perp from day 1. Risk stats + chart data (docs/eth_rsi35_put_ladder.html).
+"""Sell 20% OTM 28-day puts (4 weekly tranches) when the last week closed up OR weekly RSI < 35 (combined rule),
+with half of the put's delta hedged with the perp from day 1. Also the earlier variants for comparison.
+Risk stats + chart data (docs/eth_rsi35_put_ladder.html).
 Usage: python3 rsi35_halfhedge.py [json_out]
 """
 import datetime as dt
@@ -39,11 +40,14 @@ def main():
     up = lambda d: (d - dt.timedelta(7)) in allpx and allpx[d] > allpx[d - dt.timedelta(7)]
     wk_min = lambda d: min((v for k, v in R["weekly"].items() if d - dt.timedelta(28) < k <= d), default=100)
     rsi35 = lambda d: up(d) and wk_min(d) <= 35
-    configs = [("RSI<=35 + up week, half hedge", rsi35, 0.5), ("RSI<=35 + up week, no hedge", rsi35, 0.0),
-               ("RSI<=35 + up week, full hedge", rsi35, 1.0), ("Every up week, half hedge", up, 0.5),
-               ("Every up week, no hedge", up, 0.0)]
+    rsi_now = lambda d: (rf.latest(R["weekly"], d) or 100) < 35
+    combo = lambda d: up(d) or rsi_now(d)
+    configs = [("Up week OR RSI<35, half hedge", combo, 0.5), ("Up week OR RSI<35, no hedge", combo, 0.0),
+               ("Up week OR RSI<35, full hedge", combo, 1.0), ("Every up week, half hedge", up, 0.5),
+               ("Every up week, no hedge", up, 0.0), ("RSI<35 only (any week), half hedge", rsi_now, 0.5),
+               ("RSI<=35 (4 wks) AND up week, half hedge", rsi35, 0.5)]
     print("4 tranches, 20% OTM 28-day puts, $300k short per $100k base. Averages over 7 start days (worst start in brackets).\n")
-    print(f"{'':>32s} {'trades':>6s} {'win%':>5s} {'avg/mo':>8s} {'total':>9s} {'max DD':>17s} {'worst mo':>9s} {'best mo':>8s}"
+    print(f"{'':>40s} {'trades':>6s} {'win%':>5s} {'avg/mo':>8s} {'total':>9s} {'max DD':>17s} {'worst mo':>9s} {'best mo':>8s}"
           f" {'mo sd':>7s} {'Sharpe':>6s} {'mo up':>6s} {'worst trade':>11s} {'med rec':>8s} {'longest under':>14s}")
     out = {}
     for name, pred, ratio in configs:
@@ -53,7 +57,7 @@ def main():
             rs.append((risk(s, tr), s))
         R0 = [x[0] for x in rs]
         mean = lambda k: st.mean(r[k] for r in R0)
-        print(f"{name:>32s} {mean('n'):>6.0f} {mean('win'):>5.0%} {mean('pm'):>+8,.0f} {mean('total'):>+9,.0f}"
+        print(f"{name:>40s} {mean('n'):>6.0f} {mean('win'):>5.0%} {mean('pm'):>+8,.0f} {mean('total'):>+9,.0f}"
               f" {mean('mdd'):>+8,.0f} ({min(r['mdd'] for r in R0):>+7,.0f}) {min(r['wm'] for r in R0):>+9,.0f} {max(r['bm'] for r in R0):>+8,.0f}"
               f" {mean('sd'):>7,.0f} {mean('sharpe'):>6.2f} {mean('up'):>6.0%} {min(r['wt'] for r in R0):>+11,.0f}"
               f" {mean('rec'):>7.0f}d {max(r['longest'] for r in R0):>12d}d")
@@ -65,8 +69,8 @@ def main():
                          series=[round(v) for _, v in rs[0][1]], monthly=[round(x) for x in R0[0]["monthly"]],
                          months=[f"{y}-{m:02d}" for y, m in R0[0]["keys"]])
     today = max(allpx)
-    print(f"\nToday {today}: weekly RSI min over last 4 weeks {wk_min(today):.0f}, last 7 days {allpx[today]/allpx[today-dt.timedelta(7)]-1:+.1%}"
-          f" -> signal {'SELL' if rsi35(today) else 'no trade yet'}")
+    print(f"\nToday {today}: weekly RSI {rf.latest(R['weekly'], today):.0f}, last 7 days {allpx[today]/allpx[today-dt.timedelta(7)]-1:+.1%}"
+          f" -> combined rule: {'SELL' if combo(today) else 'no trade'}")
     if len(sys.argv) > 1:
         json.dump(dict(start=rs[0][1][0][0].isoformat(), configs=out), open(sys.argv[1], "w"), separators=(",", ":"))
 
