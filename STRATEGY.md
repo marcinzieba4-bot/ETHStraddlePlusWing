@@ -17,7 +17,7 @@ that engine (`model/pm_margin.py`), which matches the live engine to within $0.3
 | **Recommended leverage** | **3–4x** (at 4x you keep a margin surplus of ~31–35% of equity after the worst combo tested). |
 | Where the money comes from | **Carry**: funding ~8.3% (structural floor ~10.95% when the market is calm) + staking 2.3% − USDC borrow 4.1% on the borrowed part. That is **≈ +30% per year at 4x** at today's rates. |
 | Does the ATM premium add money? | **Not historically.** Over 68 monthly cycles (2021–26), the ATM iron fly lost **−0.86% of spot per cycle** after costs (−10% per year per 1x). ETH's implied vol ≈ realized vol, and ETH trends, so month-end moves beat the straddle. |
-| Recommended design | Run the carry at 3–4x. Either drop the options leg, or sell the fly **only when IV/RV > 1.15**, at **≤ 0.25–0.5x** of the carry notional. |
+| Recommended design | Run the carry at 3–4x. Options are optional and small. If used, the **unhedged long ±10% fly held to expiry** (≤ 0.5x of equity) did best of everything tested (section 9). |
 
 ---
 
@@ -181,6 +181,28 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 
 ---
 
+## 9. Options overlay experiments (68 monthly cycles, 2021–26, % of spot per month, after costs)
+
+| Structure / management | Avg / month | Worst month | Total | Max DD | Script |
+|---|---|---|---|---|---|
+| Short ±10% iron fly (original idea) | −0.98% | −4.4% | — | — | `backtest.py` |
+| Short ±5% iron fly | −0.49% | −1.4% | — | — | `backtest.py` |
+| **Long ±10% iron fly, hold to expiry** | **+0.38%** | −7.1% | +25.9% | −24.8% | `inverse.py` |
+| Long ±5% iron fly | −0.11% | −4.0% | — | — | `inverse.py` |
+| Long straddle (no wings) | +1.67% | −18.6% | — | — | `inverse.py` |
+| Short ±10% strangle, no hedge | −1.44% | −46% | −98% | −98% | `strangle_hedge.py` |
+| Short ±10% strangle, full daily delta hedge | +0.30% | −9.4% | +20.5% | −28.7% | `strangle_hedge.py` |
+| Short strangle, hedge only near strikes | +0.09% to +0.19% | ~−9% | — | — | `strangle_hedge.py` |
+| Long fly + perp hedge near the wings | +0.10% to +0.23% | −5.7% to −7.1% | — | — | `long_fly_hedge.py` |
+| Long fly, close early at wing / profit target | −0.17% to +0.08% | −7.1% | — | — | `fly_management.py` |
+| Long fly, re-centre at wing / 7.5% / profit | −0.65% to −2.37% | up to −11.8% | — | — | `fly_management.py` |
+
+Lessons:
+- ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
+- ETH **trends** within the month. Structures that need it to stay put or reverse lose (short premium, hedging near the wings, closing or re-centring early). Holding the long fly to expiry lets the trend pay.
+- The delta-hedged short strangle depends entirely on the vol level sold: +0.30%/month at 0.955×DVOL, +1.70% at 1.05×DVOL. Only worth it as a maker selling rich vol. It needs ~$175 IM per unit on Derive (carry + strangle: 4.5x max, 5.6x liquidation).
+- The long straddle, unlike the capped fly, is a real hedge for the carry's crash risks (+9% to +23% in −30% months).
+
 ## 8. Reproduce
 
 ```bash
@@ -188,5 +210,6 @@ cd model
 python3 live_check.py 20261225 1500 1800 10000   # live chain, credit, API margin vs replica, max leverage
 python3 stress.py 20261225 1500 1800             # stress table
 python3 backtest.py                              # 2021-2026 backtest from data/eth_dvol_px_daily.json
+python3 inverse.py; python3 strangle_hedge.py; python3 long_fly_hedge.py; python3 fly_management.py   # section 9
 ```
 No dependencies beyond Python 3 and `curl`. The live scripts call Derive's public API at `https://api.derive.xyz/v3`.
