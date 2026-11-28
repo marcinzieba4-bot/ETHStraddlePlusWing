@@ -211,6 +211,7 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Same idea, single position, averaged over all 28 start days | sell leg alone +$617 per month (−$146 to +$1,106 by start day), DD −$21k avg / −$37k worst; buy-ATM leg alone +$19 per month (−$1,084 to +$1,118) | — | — | — | `combo_ladder.py` |
 | Ladder recovery times (fixed, 3:1): drawdowns > $10k took 48–607 days to recover; longest time below a high 427–1,337 days by start day (single position: 386–1,661) | — | — | — | — | `ladder_martingale.py` |
 | Ladder + martingale on the sell leg (recover losses over 1 / 3 / 5 wins, or double) | +$1,861 to +$4,757 per month, but max DD −$151k to −$1.35M and peak short notional $11M–$52M; doubling only after sell-leg losses: +$2,077, DD −$43k worst, 2x notional | — | — | — | `ladder_martingale.py` |
+| Ladder, $300k short 20% puts: no ATM put / + 0.5 / + 1 ATM put | +$1,852 / +$1,860 / +$1,870 per month; max DD worst start −$39.8k / −$36.9k / −$36.7k; median recovery 80 / 102 / 151 days; longest under water 391 / 414 / 1,337 days | −$21.2k / −$20.0k / −$18.8k | — | — | `recovery_compare.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
