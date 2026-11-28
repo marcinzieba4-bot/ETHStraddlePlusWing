@@ -212,6 +212,9 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Ladder recovery times (fixed, 3:1): drawdowns > $10k took 48–607 days to recover; longest time below a high 427–1,337 days by start day (single position: 386–1,661) | — | — | — | — | `ladder_martingale.py` |
 | Ladder + martingale on the sell leg (recover losses over 1 / 3 / 5 wins, or double) | +$1,861 to +$4,757 per month, but max DD −$151k to −$1.35M and peak short notional $11M–$52M; doubling only after sell-leg losses: +$2,077, DD −$43k worst, 2x notional | — | — | — | `ladder_martingale.py` |
 | Ladder, $300k short 20% puts: no ATM put / + 0.5 / + 1 ATM put | +$1,852 / +$1,860 / +$1,870 per month; max DD worst start −$39.8k / −$36.9k / −$36.7k; median recovery 80 / 102 / 151 days; longest under water 391 / 414 / 1,337 days | −$21.2k / −$20.0k / −$18.8k | — | — | `recovery_compare.py` |
+| Ladder 20% put (3x) + delta hedge once ETH reaches strike / strike+5% / strike+10% / full from day 1 | +$1,288 / +$1,209 / +$1,098 / +$1,155 per month vs +$1,852 unhedged; worst DD −$36.9k / −$34.8k / −$27.4k / −$16.9k vs −$39.8k; longest under water 850–990 / 664 days vs 391 | — | — | — | `ladder_hedge_extremes.py` |
+| Ladder 20% put only after extremes + up week: weekly RSI ≤ 30 (8 wks) / ≤ 35 / ≤ 40 (4 wks) / 30% below 90d high | +$409 (12 trades, all won) / +$339 / +$676 / +$741 per month; worst DD −$5.1k / −$23.9k / −$23.9k / −$23.9k | — | — | — | `ladder_hedge_extremes.py` |
+| Base 3x on up weeks + extra 3x / 6x when weekly RSI ≤ 30 in last 8 weeks | +$2,261 / +$2,670 per month, worst DD unchanged −$39.8k (only ~12 extreme trades, two clusters: mid-2022, Apr-2025) | — | — | — | `ladder_hedge_extremes.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
