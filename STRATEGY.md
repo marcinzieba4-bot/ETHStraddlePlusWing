@@ -196,12 +196,15 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Long fly + perp hedge near the wings | +0.10% to +0.23% | −5.7% to −7.1% | — | — | `long_fly_hedge.py` |
 | Long fly, close early at wing / profit target | −0.17% to +0.08% | −7.1% | — | — | `fly_management.py` |
 | Long fly, re-centre at wing / 7.5% / profit | −0.65% to −2.37% | up to −11.8% | — | — | `fly_management.py` |
+| Candle signal: up → sell 10% OTM put, down → sell 10% OTM call | −0.11% to −0.92% | −41% to −53% | — | — | `candle_martingale.py` |
+| Same + martingale (double / recover losses) | ruin in 43% / 62% of reshuffled 5-yr paths | — | — | — | `candle_martingale.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
 - ETH **trends** within the month. Structures that need it to stay put or reverse lose (short premium, hedging near the wings, closing or re-centring early). Holding the long fly to expiry lets the trend pay.
 - The delta-hedged short strangle depends entirely on the vol level sold: +0.30%/month at 0.955×DVOL, +1.70% at 1.05×DVOL. Only worth it as a maker selling rich vol. It needs ~$175 IM per unit on Derive (carry + strangle: 4.5x max, 5.6x liquidation).
 - The long straddle, unlike the capped fly, is a real hedge for the carry's crash risks (+9% to +23% in −30% months).
+- Martingale sizing never fixes a negative-expectancy trade. With naked short options a single month can lose 20–50% of notional, so doubling after it quickly hits Derive's margin cap (~9–10x for a naked 10% OTM option) or ruins the account.
 
 ## 9. Reproduce
 
