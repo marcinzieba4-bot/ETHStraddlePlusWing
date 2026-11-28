@@ -1,9 +1,9 @@
-"""Buy ATM 28-day puts in net-liquidity DOWN regimes (4 weekly tranches), alone and added to the main strategy
+"""Buy ATM (or otm% OTM) 28-day puts in net-liquidity DOWN regimes (4 weekly tranches), alone and added to the main strategy
 (sell 20% puts after up weeks, half delta hedge, $300k per $100k base).
 
 Long puts: $100k notional per $100k base (x WB), bought at the ask (fee min(0.03% spot, 12.5% premium) + 3% half-spread
 + $0.50), held to expiry, no hedge. Pricing DVOL x 0.955 with the monthly Derive smile. Regimes from liquidity_regime.py.
-Usage: python3 liquidity_long_puts.py
+Usage: python3 liquidity_long_puts.py   (strike comparison: python3 liquidity_long_puts.py strikes)
 """
 import datetime as dt
 import math
@@ -19,7 +19,7 @@ from pm_margin import black76
 N = 4
 
 
-def long_puts(phase, buy, px, dvol, notional=BASE):
+def long_puts(phase, buy, px, dvol, notional=BASE, otm=0.0):
     days = [START + dt.timedelta(i) for i in range((END - START).days + 1)]
     mtm = {d: 0.0 for d in days}
     realized = {d: 0.0 for d in days}
@@ -29,10 +29,11 @@ def long_puts(phase, buy, px, dvol, notional=BASE):
         while d0 + dt.timedelta(TENOR) <= END:
             d1 = d0 + dt.timedelta(TENOR)
             if d0 in px and d1 in px and d0 in dvol and buy(d0):
-                S0 = K = px[d0]
+                S0 = px[d0]
+                K = S0 * (1 - otm)
                 qty = notional / N / S0
                 a = dvol[d0] / 100 * b.ATM_RATIO
-                prem = black76(S0, K, TENOR / 365, a, 1, "P")
+                prem = black76(S0, K, TENOR / 365, a * b.smile_ratio(math.log(K / S0)), 1, "P")
                 cost = qty * (min(0.0003 * S0, 0.125 * prem) + 0.03 * prem) + 0.5
                 for i in range(1, TENOR):
                     t = d0 + dt.timedelta(i)
@@ -105,5 +106,32 @@ def main():
                  [metr([(d, a + w * c) for (d, a), (_, c) in zip(main_s[ph], lp[ph])]) for ph in range(7)])
 
 
+def strikes(px, dvol, allpx, REG):
+    up = lambda d: (d - dt.timedelta(7)) in allpx and allpx[d] > allpx[d - dt.timedelta(7)]
+    R = REG["chg26"]
+    dn = lambda d: lr.regime_at(R, d) is False
+    rule = lambda d: dn(d) and not up(d)
+    hdr = (f"{'':>50s} {'trades':>6s} {'win%':>5s} {'best':>9s} {'avg/mo':>8s} {'max DD':>9s} {'max DD':>9s} {'worst':>9s} {'best':>9s} {'Sharpe':>6s} {'longest':>8s}\n"
+           f"{'':>50s} {'':>6s} {'':>5s} {'trade':>9s} {'':>8s} {'avg':>9s} {'worst st':>9s} {'month':>9s} {'month':>9s} {'':>6s} {'under':>8s}")
+    print("STRIKE COMPARISON - buy puts in liquidity DOWN (26-wk regime) after a down week; $100k notional per 1x\n")
+    print(hdr)
+    for otm in (0.0, 0.05, 0.10):
+        show(f"{'ATM' if otm == 0 else f'{otm:.0%} OTM'} put alone, 1x", [metr(*long_puts(ph, rule, px, dvol, otm=otm)) for ph in range(7)])
+    print("\nADDED TO MAIN STRATEGY (sell 20% put after up week, half hedge, $300k)\n")
+    print(hdr)
+    main_s = [lr.simulate(ph, lambda d: "P" if up(d) else None, px, dvol)[0] for ph in range(7)]
+    show("main strategy alone", [metr(s) for s in main_s])
+    for otm in (0.0, 0.05, 0.10):
+        lp = [long_puts(ph, rule, px, dvol, otm=otm)[0] for ph in range(7)]
+        for w in (0.5, 1.0, 2.0, 3.0):
+            show(f"main + {w:g}x {'ATM' if otm == 0 else f'{otm:.0%} OTM'} puts (DOWN + down wk)",
+                 [metr([(d, a + w * c) for (d, a), (_, c) in zip(main_s[ph], lp[ph])]) for ph in range(7)])
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "strikes":
+        _dvol, _px, _allpx = rf.load_all()
+        strikes(_px, _dvol, _allpx, lr.regimes(lr.net_liquidity()[1]))
+    else:
+        main()

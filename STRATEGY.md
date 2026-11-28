@@ -224,6 +224,7 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | 20% OTM calls, half hedge: liquidity DOWN any week / DOWN + down week / no filter | +$348 / +$44 / −$1,886 per month; worst DD −$55.8k / −$39.3k / −$174k | −$38.5k / −$30.0k / −$54k | — | — | `liquidity_regime.py` |
 | Buy ATM 28-day puts ($100k, 4 weekly tranches): liquidity DOWN any week / DOWN + down week / UP (contrast) / after down week, no regime | +$624 / +$544 / −$1,604 / +$18 per month; worst DD −$94k / −$65k / −$132k / −$83k (26-wk regime; other definitions same sign) | — | — | — | `liquidity_long_puts.py` |
 | **Main strategy + ATM puts bought in liquidity DOWN after a down week: 0.5x / 1x** | **+$1,775 / +$2,048 per month (main alone +$1,503); worst DD −$21.2k both (main −$22.1k); Sharpe 1.96 / 1.51; longest under water 423 / 655 days** | −$10.4k / −$9.4k | — | — | `liquidity_long_puts.py` |
+| Bought-put strike (liquidity DOWN + down week), added to main at 1x: ATM / 5% OTM / 10% OTM | +$2,048 / +$1,932 / +$1,778 per month, worst DD −$21.2k for all; max size at main's −$22.1k DD: 1.16x / 1.26x / 1.35x → +$2,132 / +$2,044 / +$1,874. Alone 1x: +$544 / +$429 / +$274 | −$9.4k / −$9.6k / −$9.9k | — | — | `liquidity_long_puts.py strikes` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
