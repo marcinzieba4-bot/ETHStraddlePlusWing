@@ -198,6 +198,7 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | Long fly, re-centre at wing / 7.5% / profit | −0.65% to −2.37% | up to −11.8% | — | — | `fly_management.py` |
 | Candle signal: up → sell 10% OTM put, down → sell 10% OTM call | −0.11% to −0.92% | −41% to −53% | — | — | `candle_martingale.py` |
 | Same + martingale (double / recover losses) | ruin in 43% / 62% of reshuffled 5-yr paths | — | — | — | `candle_martingale.py` |
+| Sell monthly put, fixed $100k notional: 10% / 15% / 20% OTM | +$692 / +$764 / +$871 per month (t 0.8 / 1.2 / 1.9) | −$24.5k / −$20.5k / −$16.2k | +$47k / +$52k / +$59k | −$41k / −$33k / −$23k settled; −$58k / −$50k / −$41k daily MtM | `sell_puts.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
