@@ -29,6 +29,8 @@ from pm_margin import black76, ncdf
 N, SIZE, OTM = 4, 3, 0.20
 PERP_COST, FUNDING = 0.0005, b.FUNDING
 ROLL_THR = 1.10          # roll-down trigger: ETH within 10% of the strike
+ENTRY_FILTER = True      # sell at slot start only after an up week
+RESELL_FILTER = True     # after a stop / take-profit, re-sell only after an up week
 DAY = dt.timedelta(1)
 
 
@@ -91,7 +93,7 @@ def run_tranche(start, rule, hr, px, dvol, allpx, mtm, realized, log):
                     close(True)
                 break
             if i == 0:
-                if up(t):
+                if up(t) or not ENTRY_FILTER:
                     pos = open_new()
                     flat_ck = None
                 else:
@@ -106,7 +108,7 @@ def run_tranche(start, rule, hr, px, dvol, allpx, mtm, realized, log):
                     close(False)
                     pos = None
                     flat_ck = t
-            if pos is None and flat_ck is not None and (t - flat_ck).days % 7 == 0 and T * 365 >= 7 and up(t):
+            if pos is None and flat_ck is not None and (t - flat_ck).days % 7 == 0 and T * 365 >= 7 and (up(t) or not RESELL_FILTER):
                 pos = open_new()                             # re-sell a fresh 20% put, same expiry
             if pos:
                 v = put(S, pos["K"], T, atm)
