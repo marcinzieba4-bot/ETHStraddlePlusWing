@@ -18,6 +18,7 @@ that engine (`model/pm_margin.py`), which matches the live engine to within $0.3
 | Where the money comes from | **Carry**: funding ~8.3% (structural floor ~10.95% when the market is calm) + staking 2.3% − USDC borrow 4.1% on the borrowed part. That is **≈ +30% per year at 4x** at today's rates. |
 | Does the ATM premium add money? | **Not historically.** Over 68 monthly cycles (2021–26), the ATM iron fly lost **−0.86% of spot per cycle** after costs (−10% per year per 1x). ETH's implied vol ≈ realized vol, and ETH trends, so month-end moves beat the straddle. |
 | Recommended design | Run the carry at 3–4x. Options are optional and small. If used, the **unhedged long ±10% fly held to expiry** (≤ 0.5x of equity) did best of everything tested (section 8). |
+| **Best options strategy found (section 8, 29-Nov-2026)** | Per $100k base: every Friday sell a 28-day 20% OTM put ($75k chunk), buy back if ETH closes ~8% below entry, re-sell only after an up week, hedge 0.75 of delta with the perp; plus in liquidity-DOWN regimes after a down week buy a 28-day ATM put ($12.5k chunk). Backtest 2021–26: **+$2,315 per month, worst drawdown −$10.1k, worst month −$4.5k, Sharpe 2.5** (`model/long_put_mgmt.py`). |
 
 ---
 
@@ -229,6 +230,8 @@ By year (4x, ±9%, fly at 1x): 2021 −28%, 2022 −32%, **2023 +95%** (IV fell 
 | **Defensive roll-down: close the short put once ETH is within 15% / 10% / 5% of the strike (≈ ETH −8% / −12% / −16% from entry), re-sell only after an up week; half hedge** | **+$1,162 / +$1,143 / +$1,121 per month; worst DD −$8.8k / −$12.7k / −$18.0k (hold: −$22.1k); Sharpe 1.97 / 1.66 / 1.31; at hold's −$22.1k DD: +$2,918 / +$1,989 / +$1,379** | −$6.8k / −$7.9k / −$14.2k | — | — | `roll_theta.py` |
 | **Every candle + 15% stop (sell at every slot; after a stop re-sell only after an up week), half hedge** | **+$2,128 per month, worst DD −$17.1k, Sharpe 2.05, median recovery 71 days, longest under water 229 days** (up-week-only + stop: +$1,162, −$8.8k, 1.97; no filter anywhere + stop: +$2,114, −$34.9k, 1.51; every candle, no stop: +$2,463, −$64.1k) | −$10.8k | — | — | `all_candles_stop.py` |
 | Hedge ratio with the 15% stop (every candle, re-sell after up week): 0 / 0.25 / 0.5 / 0.75 / 1.0 | +$2,305 / +$2,217 / +$2,128 / +$2,040 / +$1,951 per month; worst DD −$30.7k / −$23.4k / −$17.1k / −$14.9k / −$14.5k; Sharpe 1.66 / 1.86 / 2.05 / 2.17 / 2.12 | −$21.6k / −$16.2k / −$10.8k / −$6.8k / −$7.0k | — | — | `all_candles_stop.py` |
+| Long ATM puts alone (liquidity DOWN + down week): no stop / stop ETH +5% / +10%; hedge 0 / 0.5 | +$544 / +$475 / +$550 per month unhedged (hedge 0.5: +$150 / +$126 / +$171); worst DD −$65k / −$58k / −$63k unhedged. Stop barely matters; hedging a long put removes its edge | — | — | — | `long_put_mgmt.py` |
+| **BEST SO FAR: sell leg (every week, 15% stop, re-sell after up week, hedge 0.75, $300k) + 0.5x long ATM puts (liquidity DOWN + down week, stop ETH +10%, hedge 0 / 0.25)** | **+$2,315 / +$2,220 per month; worst DD −$10.1k / −$9.0k; Sharpe 2.50 / 2.57; longest under water 237 / 250 days** (sell leg alone +$2,040, −$14.9k; with 1x puts +$2,589, −$17.0k) | −$4.5k / −$4.9k | — | — | `long_put_mgmt.py` |
 
 Lessons:
 - ETH monthly implied vol ≈ realized vol, so no option structure has a statistically reliable edge (best t-stat ≈ 1.1). Costs decide.
