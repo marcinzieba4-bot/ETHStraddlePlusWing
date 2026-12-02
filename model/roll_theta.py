@@ -30,6 +30,8 @@ N, SIZE, OTM = 4, 3, 0.20
 PERP_COST, FUNDING = 0.0005, b.FUNDING
 ROLL_THR = 1.10          # roll-down trigger: ETH within 10% of the strike
 ENTRY_FILTER = True      # sell at slot start only after an up week
+SIZER = None             # optional f(state, premium_rate) -> size multiplier; state = tranche eq/peak/streak
+MAX_MULT = [1.0]         # largest size multiplier used (for reporting)
 RESELL_FILTER = True     # after a stop / take-profit, re-sell only after an up week
 DAY = dt.timedelta(1)
 
@@ -58,6 +60,7 @@ def run_tranche(start, rule, hr, px, dvol, allpx, mtm, realized, log):
     Within a slot, rules may close and re-sell a fresh 20% OTM put with the SAME expiry (the slot end)."""
     up = lambda d: (d - 7 * DAY) in allpx and allpx[d] > allpx[d - 7 * DAY]
     atm = None
+    tst = dict(eq=0.0, peak=0.0, streak=0)              # this tranche's own P&L, for martingale sizing
     d0 = start
     while d0 + TENOR * DAY <= END:
         d1 = d0 + TENOR * DAY
@@ -81,11 +84,16 @@ def run_tranche(start, rule, hr, px, dvol, allpx, mtm, realized, log):
                 pnl += pos["hp"] - abs(pos["h"]) * S * PERP_COST
                 realized[t] += pnl
                 log.append(pnl)
+                tst["eq"] += pnl
+                tst["peak"] = max(tst["peak"], tst["eq"])
+                tst["streak"] = 0 if pnl > 0 else tst["streak"] + 1
 
             def open_new(S=S, T=T, t=t):
                 K = S * (1 - OTM)
-                qty = SIZE * BASE / N / S
                 p = put(S, K, T, atm)
+                mult = SIZER(tst, (p - 0.03 * p - min(0.0003 * S, 0.125 * p)) / S) if SIZER else 1.0
+                MAX_MULT[0] = max(MAX_MULT[0], mult)
+                qty = mult * SIZE * BASE / N / S
                 return dict(K=K, S0=S, open=t, qty=qty, prem=p, cost=leg_cost(S, p, qty), longs=[], hp=0.0, h=0.0, v_ck=p, ck=t)
 
             if i == TENOR:                                   # slot end: settle
