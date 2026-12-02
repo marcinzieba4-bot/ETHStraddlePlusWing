@@ -32,6 +32,7 @@ ROLL_THR = 1.10          # roll-down trigger: ETH within 10% of the strike
 ENTRY_FILTER = True      # sell at slot start only after an up week
 SIZER = None             # optional f(state, premium_rate) -> size multiplier; state = tranche eq/peak/streak
 MAX_MULT = [1.0]         # largest size multiplier used (for reporting)
+DETAILS = None           # set to a list to record a breakdown of every closed short put
 RESELL_FILTER = True     # after a stop / take-profit, re-sell only after an up week
 DAY = dt.timedelta(1)
 
@@ -84,6 +85,17 @@ def run_tranche(start, rule, hr, px, dvol, allpx, mtm, realized, log):
                 pnl += pos["hp"] - abs(pos["h"]) * S * PERP_COST
                 realized[t] += pnl
                 log.append(pnl)
+                if DETAILS is not None:
+                    exit_c = 0 if at_expiry else leg_cost(S, v, pos["qty"])
+                    s_end = px.get(d1)
+                    DETAILS.append(dict(
+                        open=pos["open"], close=t, stopped=not at_expiry, S0=pos["S0"], S=S, K=pos["K"], qty=pos["qty"],
+                        notional=pos["qty"] * pos["S0"], prem=pos["prem"] * pos["qty"], buyback=v * pos["qty"],
+                        option=(pos["prem"] - v) * pos["qty"], costs=pos["cost"] + exit_c,
+                        hedge_px=pos.get("hpx", 0.0), funding=pos.get("hfund", 0.0),
+                        hedge_cost=pos.get("hcost", 0.0) + abs(pos["h"]) * S * PERP_COST, total=pnl,
+                        hold_option=((pos["prem"] - max(pos["K"] - s_end, 0)) * pos["qty"] - pos["cost"]) if s_end else None,
+                        s_end=s_end))
                 tst["eq"] += pnl
                 tst["peak"] = max(tst["peak"], tst["eq"])
                 tst["streak"] = 0 if pnl > 0 else tst["streak"] + 1
@@ -139,6 +151,9 @@ def run_tranche(start, rule, hr, px, dvol, allpx, mtm, realized, log):
                     delta = pos["qty"] * pdelta(S, pos["K"], T, atm) - sum(q2 * pdelta(S, K2, T, atm) for K2, q2, _, _ in pos["longs"])
                     h = hr * delta
                     pos["hp"] += -abs(h - pos["h"]) * S * PERP_COST + h * (px[t + DAY] - S) - h * S * FUNDING / 365
+                    pos["hpx"] = pos.get("hpx", 0.0) + h * (px[t + DAY] - S)
+                    pos["hfund"] = pos.get("hfund", 0.0) - h * S * FUNDING / 365
+                    pos["hcost"] = pos.get("hcost", 0.0) + abs(h - pos["h"]) * S * PERP_COST
                     pos["h"] = h
         d0 = d1
 
